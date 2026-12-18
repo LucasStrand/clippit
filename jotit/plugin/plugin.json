@@ -1,0 +1,13 @@
+{
+  "ID": "7C3E8A1F4B2D4E6A9F0C1D2E3F4A5B6C",
+  "ActionKeyword": "!",
+  "IsGlobal": true,
+  "Name": "jotit",
+  "Author": "Lucas Strand",
+  "Version": "1.0.0",
+  "Language": "csharp",
+  "Website": "https://github.com/LucasStrand/lemme-jot-that-down-real-quick",
+  "ExecuteFileName": "JotitPlugin.dll",
+  "IcoPathDark": "Images\\jotit.dark.png",
+  "IcoPathLight": "Images\\jotit.light.png"
+}

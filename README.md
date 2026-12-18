@@ -70,6 +70,10 @@ popups for you. It is built on [Consent-O-Matic](https://github.com/cavi-au/Cons
 Clippit's own pass for the popups no rule knows, and it never presses accept. It works on its own, without the
 app. Build and install steps are in [extension/README.md](extension/README.md).
 
+## PowerToys Run
+
+`jotit/` is a separate Windows launcher command, not part of the desktop app. In PowerToys Run, `#buy milk` appends that line to the `eureka` README of `lemme-jot-that-down-real-quick`. `!g`, `!ai`, `!ant`, `!xai`, and `!alphabet` open Google, ChatGPT, Claude, Grok, and Gemini with the rest of the line. The writer is `jotit.exe`, x64 assembly. PowerToys Run only loads a .NET plugin, so `jotit/plugin` starts that program. `jotit/build.ps1 -Install` builds it and copies it into the Run plugins folder. The `!` prefix is jotit's; Windows services search moves to `!svc`, and the value generator to `##`, so those built-in commands don't take the query first.
+
 ## How it works
 
 `hook/clippit-hook.mjs` runs for each Claude Code event as an **async** hook: it can't block or change Claude, and
