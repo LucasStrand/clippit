@@ -1,5 +1,5 @@
 // Run with electron test/desktop-smoke.mjs. Optional --versions checks local CLI versions.
-import {app,BrowserWindow} from 'electron';
+import {app,BrowserWindow,clipboard} from 'electron';
 import {writeFileSync,mkdtempSync,rmSync,readFileSync} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,6 +11,7 @@ import {storage,defaults} from '../lib/commands.mjs';
 const dir = mkdtempSync(path.join(os.tmpdir(),'clippit-smoke-'));
 app.setPath('userData',dir);
 app.whenReady().then(async () => {
+clipboard.clear();
 const store = storage(dir);
 const command = process.platform === 'win32' ? ['Write-Output','{text}'] : ['echo','{text}'];
 store.save({actions:[...defaults,{key:'!test',name:'Test',type:'tiles',commands:Array(4).fill(command)}],open:{}});

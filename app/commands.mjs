@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { cleanStyle, pens } from '../lib/stationery.mjs';
-import { nativeImage, app, BrowserWindow, ipcMain, dialog, screen, shell } from 'electron';
+import { nativeImage, app, BrowserWindow, clipboard, ipcMain, dialog, screen, shell } from 'electron';
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync, watchFile, unwatchFile } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, watchFile, unwatchFile, unlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defaults, match, storage, tiles, validate } from '../lib/commands.mjs';
+import { defaults, match, splitImageJot, storage, tiles, validate } from '../lib/commands.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const area = () => screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
@@ -134,29 +134,112 @@ export function desktop(dir, startAssistant) {
     });
   }
 
+  function photoData(id) {
+    const image = store.image(id);
+    return existsSync(image) ? 'data:image/png;base64,' + readFileSync(image,'base64') : null;
+  }
+  function pngFrom(img) {
+    if (!img || img.isEmpty()) return null;
+    const {width,height} = img.getSize();
+    const sized = Math.max(width,height) > 1400 ? img.resize(width>height ? {width:1400} : {height:1400}) : img;
+    return sized.toPNG();
+  }
+  async function clipboardPhoto() {
+    const items = await clipboard.read();
+    for (const item of items) {
+      const mime = ['image/png','image/jpeg','image/webp','image/gif'].find(type => item.types.includes(type));
+      if (mime) {
+        const blob = await item.getType(mime);
+        const png = pngFrom(nativeImage.createFromBuffer(Buffer.from(await blob.arrayBuffer())));
+        if (png) return png;
+      }
+      if (item.types.includes('text/uri-list')) {
+        const list = await (await item.getType('text/uri-list')).text();
+        for (const line of list.split(/\r?\n/)) {
+          const uri = line.trim();
+          if (!uri || uri.startsWith('#')) continue;
+          try {
+            const file = fileURLToPath(uri);
+            if (existsSync(file)) {
+              const png = pngFrom(nativeImage.createFromPath(file));
+              if (png) return png;
+            }
+          } catch {}
+        }
+      }
+    }
+    return null;
+  }
+  function nextSpot(width, height) {
+    const a = area(), occupied = Object.values(store.load().open);
+    const cols = Math.max(1, Math.floor(a.width / (width+10))), rows = Math.max(1, Math.floor(a.height / (height+10)));
+    let bounds;
+    for (let index = 0; index <= occupied.length; index++) {
+      const offset = Math.floor(index / (rows*cols)) % 5 * 9;
+      bounds = {x:a.x+16+index%cols*(width+10)+offset, y:a.y+16+Math.floor(index/cols)%rows*(height+10)+offset,
+        width, height};
+      if (!occupied.some(b => b.x === bounds.x && b.y === bounds.y)) break;
+    }
+    return bounds;
+  }
   function sticky(id, bounds) {
-    const file = store.file(id);
+    const file = store.file(id), image = store.image(id);
     if (!existsSync(file)) return;
     if (!screen.getAllDisplays().some(({workArea:a}) => bounds.x >= a.x && bounds.y >= a.y &&
         bounds.x < a.x+a.width-60 && bounds.y < a.y+a.height-40))
       bounds = {...bounds, x:area().x+30, y:area().y+30};
     let text = readFileSync(file, 'utf8');
     const saved = store.load();
+    const polaroid = existsSync(image);
     if (!saved.styles?.[id]) {
-      (saved.styles ??= {})[id] = cleanStyle(saved.stationery);
+      (saved.styles ??= {})[id] = cleanStyle({...saved.stationery, ...(polaroid && {kind:'polaroid', layout:'chin'})});
+      store.save(saved);
+    } else if (polaroid && saved.styles[id].kind !== 'polaroid') {
+      saved.styles[id] = cleanStyle({...saved.styles[id], kind:'polaroid', layout:saved.styles[id].layout || 'chin'});
       store.save(saved);
     }
+    const polaroidWindow = polaroid || store.load().styles[id]?.kind === 'polaroid';
     const w = panel('note', {...bounds, frame:false, transparent:true, hasShadow:false,
-      backgroundColor:'#00000000', minWidth:246, minHeight:205,
+      backgroundColor:'#00000000', minWidth:polaroidWindow ? 250 : 246, minHeight:polaroidWindow ? 292 : 205,
       // Notes live on the desktop: keep them out of Alt-Tab, Task View, the taskbar and Mission Control.
       skipTaskbar:true, hiddenInMissionControl:true, ...(process.platform === 'win32' && {type:'toolbar'}),
-      title:'Clippit note'}, (op, value) => {
-      if (op === 'init') return {text,id,style:styleData(store.load().styles[id]),windows:process.platform === 'win32'};
+      title: polaroidWindow ? 'Clippit polaroid' : 'Clippit note'}, (op, value) => {
+      if (op === 'init') return {text,id,style:styleData(store.load().styles[id]),windows:process.platform === 'win32',
+        photo:photoData(id)};
       if (op === 'stationery') return stationery(id,w,text);
       if (op === 'edit' && typeof value === 'string') {
         if (readFileSync(file, 'utf8') !== text) throw Error('File changed in another editor. Reopen it before editing.');
         writeFileSync(file, value);
         text = value;
+        const mate = store.load().styles?.[id]?.mate;
+        if (mate && existsSync(store.file(mate)) && readFileSync(store.file(mate),'utf8') !== value) {
+          writeFileSync(store.file(mate), value);
+        }
+      }
+      if (op === 'layout') {
+        const data = store.load(), style = cleanStyle(data.styles[id] || {});
+        const order = ['chin','photo','pair'];
+        const layout = order[(order.indexOf(style.layout || 'chin') + 1) % order.length];
+        style.kind = 'polaroid';
+        style.layout = layout;
+        if (layout === 'pair' && text.trim()) {
+          if (!style.mate || !existsSync(store.file(style.mate))) {
+            const mateBounds = nextSpot(280, 280);
+            mateBounds.x = Math.min(bounds.x + bounds.width - 40, area().x + area().width - 290);
+            mateBounds.y = bounds.y + 36;
+            style.mate = store.create(text, mateBounds);
+            sticky(style.mate, mateBounds);
+          }
+        } else if (style.mate) {
+          try { unlinkSync(store.file(style.mate)); } catch {}
+          try { unlinkSync(store.image(style.mate)); } catch {}
+          delete style.mate;
+        }
+        const latest = store.load();
+        latest.styles[id] = style;
+        store.save(latest);
+        w.webContents.send('update', {style:styleData(style), photo:photoData(id)});
+        return layout;
       }
       if (op === 'pin') { w.setAlwaysOnTop(!w.isAlwaysOnTop()); return w.isAlwaysOnTop(); }
       if (op === 'close') w.close();
@@ -167,10 +250,18 @@ export function desktop(dir, startAssistant) {
     });
     watchFile(file, {interval:500}, () => {
       if (w.isDestroyed()) return;
-      if (!existsSync(file)) return w.close();   // note file removed → sticky goes away
+      if (!existsSync(file)) {
+        try { unlinkSync(image); } catch {}
+        return w.close();   // note file removed → sticky goes away
+      }
       let next;
       try { next = readFileSync(file,'utf8'); } catch { return; }
       if (next !== text) { text = next; w.webContents.send('update', text); }
+    });
+    if (polaroid) watchFile(image, {interval:500}, () => {
+      if (w.isDestroyed()) return;
+      if (!existsSync(image) || !existsSync(file)) return w.close();
+      w.webContents.send('update', {style:styleData(store.load().styles[id]), photo:photoData(id)});
     });
     function remember() {
       const data = store.load();
@@ -181,6 +272,7 @@ export function desktop(dir, startAssistant) {
     w.on('resized', remember);
     w.on('closed', () => {
       unwatchFile(file);
+      unwatchFile(image);
       if (!quitting) {
         const data = store.load();
         delete data.open[id];
@@ -197,19 +289,31 @@ export function desktop(dir, startAssistant) {
       if (action.type === 'settings') return showSettings();
       if (action.type === 'web') return await shell.openExternal(action.url);
       if (action.type === 'note') {
-        const a = area(), occupied = Object.values(store.load().open);
-        const cols = Math.max(1, Math.floor(a.width / 330)), rows = Math.max(1, Math.floor(a.height / 330));
-        let bounds;
-        for (let index = 0; index <= occupied.length; index++) {
-          const offset = Math.floor(index / (rows*cols)) % 5 * 9;
-          bounds = {x:a.x+16+index%cols*330+offset, y:a.y+16+Math.floor(index/cols)%rows*330+offset,
-            width:320, height:320};
-          if (!occupied.some(b => b.x === bounds.x && b.y === bounds.y)) break;
+        const parsed = splitImageJot(action.text);
+        let png = null, caption = action.text;
+        if (parsed.path) {
+          const resolved = parsed.path.startsWith('~') ? path.join(homedir(), parsed.path.slice(1)) : parsed.path;
+          if (existsSync(resolved)) {
+            png = pngFrom(nativeImage.createFromPath(resolved));
+            if (png) caption = parsed.caption;
+          }
         }
-        const id = store.create(action.text, bounds);
+        if (!png) {
+          png = await clipboardPhoto();
+          if (png) caption = parsed.path ? action.text : parsed.caption;
+        }
+        if (!png && !caption.trim()) throw Error('Type a note after the prefix, or copy an image first.');
+        const polaroid = !!png;
+        const bounds = nextSpot(polaroid ? 292 : 320, polaroid ? 352 : 320);
+        const id = store.create(caption, bounds, png);
+        if (polaroid) {
+          const data = store.load();
+          (data.styles ??= {})[id] = cleanStyle({...data.stationery, kind:'polaroid', layout:'chin'});
+          store.save(data);
+        }
         sticky(id, bounds);
         for (const [program,...args] of action.commands ?? [])
-          spawn(program, args.map(v => v.replaceAll('{note}', () => store.file(id))),
+          spawn(program, args.map(v => v.replaceAll('{note}', () => store.file(id)).replaceAll('{text}', () => caption)),
             {cwd:homedir(), detached:true, stdio:'ignore', shell:false, windowsHide:true}).on('error', error).unref();
         return;
       }

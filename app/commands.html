@@ -32,8 +32,11 @@
 </section>
 <template id="sheet">
   <div class="sheet">
+    <div class="tape tape-a" hidden></div>
+    <div class="tape tape-b" hidden></div>
     <div class="texture"></div>
-    <header><button id="customize">Style</button><span></span><button id="pin">Pin</button><button id="close" title="Close and keep text file">&times;</button></header>
+    <header><button id="customize">Style</button><button id="layout" hidden>Write</button><span></span><button id="pin">Pin</button><button id="close" title="Close and keep text file">&times;</button></header>
+    <div class="photo" hidden><img alt=""></div>
     <div class="writing"><div id="hand" aria-hidden="true"></div><textarea id="paper" spellcheck="false" aria-label="Note" placeholder="Write something&hellip;"></textarea></div>
     <footer><small id="status"></small><button id="open">Open in editor &#8599;</button></footer>
   </div>

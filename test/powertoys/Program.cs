@@ -4,6 +4,7 @@ using System.IO;
 // Exercise the real PowerToys query class and plugin without starting any actions.
 var plugin = new Clippit.Main();
 foreach (var (raw, title) in new Dictionary<string,string> {
+    ["#"] = "Sticky note",
     ["#\"great idea\" from Anna"] = "\"great idea\" from Anna",
     ["#50%20 off"] = "50%20 off",
     ["#\"unfinished"] = "\"unfinished",

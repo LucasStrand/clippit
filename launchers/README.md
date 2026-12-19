@@ -5,6 +5,7 @@ Run `npm ci` in the Clippit checkout, then `npm run commands`. This opens the sh
 | Input | Action |
 | --- | --- |
 | `#buy milk` | Make an editable desktop sticky note and a separate local text file |
+| `#` with a copied image, or `#caption C:\pics\shot.png` | Tape a Polaroid to the desktop. A caption is handwritten on the white chin; hover and click **Write** to put it on the photo or split it into a sticky plus Polaroid |
 | `!g cats` | Google |
 | `!ai question` | ChatGPT |
 | `!ant question` | Claude |

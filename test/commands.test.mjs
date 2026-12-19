@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {defaults,match,storage,tiles,validate} from '../lib/commands.mjs';
+import {defaults,match,splitImageJot,storage,tiles,validate} from '../lib/commands.mjs';
 
 test('notes preserve literal text and stay separate across a restart', t => {
   const dir = mkdtempSync(path.join(tmpdir(), 'clippit-test-'));
@@ -14,7 +14,21 @@ test('notes preserve literal text and stay separate across a restart', t => {
     assert.equal(readFileSync(store.file(id),'utf8'),text);
   }
   assert.equal(Object.keys(storage(dir).load().open).length,4);
-  assert.throws(() => match('#'));
+  assert.deepEqual(match('#'), {type:'note', text:''});
+});
+
+test('image jots keep captions and file paths apart', t => {
+  assert.deepEqual(splitImageJot(''), {caption:'', path:null});
+  assert.deepEqual(splitImageJot('buy milk'), {caption:'buy milk', path:null});
+  assert.deepEqual(splitImageJot('C:\\pics\\shot.png'), {caption:'', path:'C:\\pics\\shot.png'});
+  assert.deepEqual(splitImageJot('sunset "C:\\pics\\shot.jpg"'), {caption:'sunset', path:'C:\\pics\\shot.jpg'});
+  assert.deepEqual(splitImageJot('lake C:/pics/a.webp'), {caption:'lake', path:'C:/pics/a.webp'});
+  const dir = mkdtempSync(path.join(tmpdir(), 'clippit-test-'));
+  t.after(() => rmSync(dir,{recursive:true,force:true}));
+  const store = storage(dir);
+  const id = store.create('chin caption', {x:0,y:0}, Buffer.from('png'));
+  assert.equal(readFileSync(store.file(id),'utf8'),'chin caption');
+  assert.equal(readFileSync(store.image(id),'utf8'),'png');
 });
 
 test('a note can also run programs with its text', () => {
