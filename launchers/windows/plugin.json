@@ -1,0 +1,13 @@
+{
+  "ID": "D25475D011194FC099EA0C2068101212",
+  "ActionKeyword": "!",
+  "IsGlobal": true,
+  "Name": "Clippit",
+  "Author": "Lucas Strand",
+  "Version": "1.0.0",
+  "Language": "csharp",
+  "Website": "https://github.com/LucasStrand/clippit",
+  "ExecuteFileName": "Clippit.dll",
+  "IcoPathDark": "icon.png",
+  "IcoPathLight": "icon.png"
+}

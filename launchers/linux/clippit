@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+unset ELECTRON_RUN_AS_NODE
+root="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
+if [ "$#" -gt 0 ]; then
+  query="$*"
+elif command -v fuzzel >/dev/null 2>&1; then
+  query="$(fuzzel --dmenu --prompt 'Clippit > ' </dev/null)"
+elif command -v rofi >/dev/null 2>&1; then
+  query="$(rofi -dmenu -p Clippit </dev/null)"
+else
+  query='!settings'
+fi
+[ -n "$query" ] || exit 0
+exec "$root/node_modules/electron/dist/electron" "$root" --ozone-platform=x11 "--clippit-command=$query"

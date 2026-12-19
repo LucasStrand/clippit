@@ -12,6 +12,10 @@ Click **Show me** and he brings that session's terminal to the front. He stays q
 already looking at, has Do Not Disturb, sends desktop notifications while he's hidden, and remembers where you
 put him.
 
+## Desktop commands
+
+Run `npm run commands` after installing dependencies to create sticky notes, change web shortcuts and launch tiled terminal macros. See [desktop commands](launchers/README.md) for PowerToys Run, Raycast and Linux setup.
+
 ## Download
 
 Get the file for your computer from the [latest release](https://github.com/LucasStrand/clippit/releases/latest):
