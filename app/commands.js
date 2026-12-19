@@ -55,6 +55,7 @@ async function settings() {
       const result = {key:key.value, name:name.value, type:select.value, enabled:enabled.checked};
       if (!home.hidden) Object.assign(result, {home:home.value,url:url.value});
       if (!commands.hidden) result.commands = commands.value.split('\n').filter(s => s.trim()).map(s => JSON.parse(s));
+      else if (select.value === 'note' && action.commands) result.commands = action.commands; // kept from commands.json
       return result;
     };
     item.ontoggle = () => { if (item.open) item.scrollIntoView({block:'nearest'}); };
