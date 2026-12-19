@@ -148,6 +148,8 @@ export function desktop(dir, startAssistant) {
     }
     const w = panel('note', {...bounds, frame:false, transparent:true, hasShadow:false,
       backgroundColor:'#00000000', minWidth:246, minHeight:205,
+      // Notes live on the desktop: keep them out of Alt-Tab, Task View, the taskbar and Mission Control.
+      skipTaskbar:true, hiddenInMissionControl:true, ...(process.platform === 'win32' && {type:'toolbar'}),
       title:'Clippit note'}, (op, value) => {
       if (op === 'init') return {text,id,style:styleData(store.load().styles[id]),windows:process.platform === 'win32'};
       if (op === 'stationery') return stationery(id,w,text);
@@ -164,7 +166,8 @@ export function desktop(dir, startAssistant) {
       }
     });
     watchFile(file, {interval:500}, () => {
-      if (w.isDestroyed() || !existsSync(file)) return;
+      if (w.isDestroyed()) return;
+      if (!existsSync(file)) return w.close();   // note file removed → sticky goes away
       let next;
       try { next = readFileSync(file,'utf8'); } catch { return; }
       if (next !== text) { text = next; w.webContents.send('update', text); }
@@ -203,7 +206,12 @@ export function desktop(dir, startAssistant) {
             width:320, height:320};
           if (!occupied.some(b => b.x === bounds.x && b.y === bounds.y)) break;
         }
-        return sticky(store.create(action.text, bounds), bounds);
+        const id = store.create(action.text, bounds);
+        sticky(id, bounds);
+        for (const [program,...args] of action.commands ?? [])
+          spawn(program, args.map(v => v.replaceAll('{note}', () => store.file(id))),
+            {cwd:homedir(), detached:true, stdio:'ignore', shell:false, windowsHide:true}).on('error', error).unref();
+        return;
       }
       const grid = tiles(area(), action.commands.length);
       action.commands.forEach(([program,...args], i) => {

@@ -17,6 +17,14 @@ test('notes preserve literal text and stay separate across a restart', t => {
   assert.throws(() => match('#'));
 });
 
+test('a note can also run programs with its text', () => {
+  const actions = validate([{...defaults[0], commands:[['jot','{text}','{note}']]}]);
+  assert.deepEqual(match('#buy "milk"',actions), {type:'note', text:'buy "milk"', commands:[['jot','buy "milk"','{note}']]});
+  assert.deepEqual(match('#buy milk'), {type:'note', text:'buy milk'});
+  assert.throws(() => validate([{...defaults[0], commands:[['{note}']]}]));
+  assert.throws(() => validate([{...defaults[0], commands:[]}]));
+});
+
 test('bangs use complete prefixes and encode queries exactly once', () => {
   for (const a of validate(defaults).filter(a => a.type === 'web')) {
     assert.equal(match(a.key).url,a.home);
