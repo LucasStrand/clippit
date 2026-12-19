@@ -12,6 +12,7 @@ import { ACS_URL, decode, download, ready } from '../install/setup.mjs';
 import { configDir, loadSettings, saveSettings, writeConnection } from '../lib/config.mjs';
 import { focusSession, isFocused } from '../lib/platform.mjs';
 import { startServer } from '../lib/server.mjs';
+import { desktop, popup } from './commands.mjs';
 import { Sessions } from '../lib/sessions.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -32,7 +33,8 @@ if (relaunch) {
 }
 // A second `clippit` only wakes the running one (second-instance below) and must not start anything:
 // app.quit() is asynchronous, so the startup code checks `primary` too.
-const primary = !relaunch && app.requestSingleInstanceLock();
+const query = process.argv.find(arg => arg.startsWith('--clippit-command='))?.slice('--clippit-command='.length);
+const primary = !relaunch && app.requestSingleInstanceLock({query: query ?? null});
 if (!primary && !relaunch) {
   console.log('clippit: already running, bringing Clippit back');
   app.quit();
@@ -195,6 +197,7 @@ function menuTemplate() {
       click: () => focus(s.id),
     })),
     { type: 'separator' },
+    { label: 'Commands and sticky notes...', click: () => execute('!settings') },
     { label: 'Recent', enabled: history.length > 0, submenu: history.slice(0, 12).map(a => ({
       label: `${a.title} ${a.headline}`.slice(0, 80), sublabel: ago(a.time), click: () => send('announce', { ...a, id: `${a.id}r` }) })) },
     { label: 'Animate!', click: () => send('animate', {}) },
@@ -237,7 +240,7 @@ function createTray() {
       refresh();
       setInterval(refresh, 5000);
     } else {
-      tray.on('right-click', () => tray.popUpContextMenu(Menu.buildFromTemplate(menuTemplate())));
+      tray.on('right-click', () => IS_MAC ? tray.popUpContextMenu(Menu.buildFromTemplate(menuTemplate())) : popup(menuTemplate()));
     }
   } catch (e) {
     console.warn('clippit: no tray on this desktop:', e.message);
@@ -268,7 +271,7 @@ ipcMain.on('drag-end', () => {
   save();
 });
 ipcMain.on('focus', (_e, id) => focus(id));
-ipcMain.on('menu', () => { if (win) Menu.buildFromTemplate(menuTemplate()).popup({ window: win }); });
+ipcMain.on('menu', () => { if (win) IS_MAC ? Menu.buildFromTemplate(menuTemplate()).popup({ window: win }) : popup(menuTemplate()); });
 ipcMain.on('hide', () => setHidden(true));
 
 // ---------------------------------------------------------------- first start
@@ -356,15 +359,31 @@ async function checkHooks() {
 
 // ---------------------------------------------------------------- start
 
-app.on('second-instance', () => setHidden(false));
-app.on('window-all-closed', () => { /* keep running in the tray */ });
+let execute, starting = false;
+app.on('second-instance', (_event, _args, _cwd, data) => {
+  if (typeof data?.query === 'string') execute(data.query);
+  else if (win) setHidden(false);
+  else startAssistant().catch(console.error);
+});
+app.on('window-all-closed', () => { if (!starting) app.quit(); });
 app.on('before-quit', () => { quitting = true; if (server) server.close(); });
 
 app.whenReady().then(async () => {
   if (!primary) return;
   protocol.handle('clippit', serve);
+  execute = desktop(dir, () => win ? setHidden(false) : startAssistant());
+  if (query !== undefined) {
+    await execute(query);
+    if (!BrowserWindow.getAllWindows().length) app.quit();
+  } else await startAssistant();
+});
+
+async function startAssistant() {
+  if (starting) return;
+  starting = true;
   if (!ready(charDir) && !await setupCharacter()) {
-    app.quit();
+    starting = false;
+    if (!BrowserWindow.getAllWindows().length) app.quit();
     return;
   }
   server = await startServer({ onEvent, token: () => token });
@@ -376,4 +395,4 @@ app.whenReady().then(async () => {
   });
   console.log(`clippit: listening on 127.0.0.1:${server.port}`);
   checkHooks().catch(e => console.error('clippit: hooks', e));
-});
+}

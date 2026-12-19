@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<link rel="stylesheet" href="../node_modules/@xterm/xterm/css/xterm.css">
+<link rel="stylesheet" href="commands.css">
+<link rel="stylesheet" href="luna.css">
+<link rel="stylesheet" href="stationery.css">
+<body>
+<div id="caption" hidden>
+  <span id="brand"></span><b id="windowTitle"></b>
+  <button id="minimize" title="Minimize" aria-label="Minimize"></button>
+  <button id="maximize" title="Maximize or restore" aria-label="Maximize or restore"></button>
+  <button id="dismiss" title="Close" aria-label="Close">&times;</button>
+</div>
+<section id="note" hidden></section>
+<section id="style" hidden>
+  <div id="preview"></div>
+  <div id="tools">
+    <strong id="heading">New note defaults</strong>
+    <div id="swatches"></div>
+    <div class="line"><label>Tint <input id="tint" type="color"></label><button id="import">Use my picture&hellip;</button></div>
+    <label>Pen<select id="pen"></select></label>
+    <label>Writing<input id="font" list="faces" placeholder="Installed font name"><datalist id="faces"></datalist></label>
+    <label>Ink<input type="color" id="ink"></label>
+    <label>Size<input type="range" min="14" max="54" id="size"></label>
+    <label>Variation<input type="range" min="0" max="100" id="variation"></label>
+    <label>Tilt<input type="range" min="0" max="4" step="0.1" id="tilt"></label>
+    <div id="also"><input type="checkbox" id="makeDefault"> <label for="makeDefault">Use for new notes too</label></div>
+    <div id="problem" role="alert"></div>
+    <button id="apply" class="accent">Save style</button>
+  </div>
+</section>
+<template id="sheet">
+  <div class="sheet">
+    <div class="texture"></div>
+    <header><button id="customize">Style</button><span></span><button id="pin">Pin</button><button id="close" title="Close and keep text file">&times;</button></header>
+    <div class="writing"><div id="hand" aria-hidden="true"></div><textarea id="paper" spellcheck="false" aria-label="Note" placeholder="Write something&hellip;"></textarea></div>
+    <footer><small id="status"></small><button id="open">Open in editor &#8599;</button></footer>
+  </div>
+</template>
+<section id="settings" hidden>
+  <form><label for="query">Command</label><input id="query" placeholder="#Write a note or !g search the web" autofocus><button class="go">Run</button></form>
+  <div class="workspace">
+    <aside>
+      <div class="tasks"><h2>Clippit Tasks</h2>
+        <button id="assistant">Start Clippit</button>
+        <button id="stationery">Note style...</button>
+        <button id="folder">Open notes folder</button>
+      </div>
+      <div class="tasks"><h2>Shortcut Tasks</h2>
+        <button id="add">Add a shortcut</button>
+        <button id="reset">Restore defaults</button>
+      </div>
+      <div class="tasks"><h2>Details</h2>
+        <p>Click a shortcut to edit it. Use <b>{text}</b> for the words after the prefix.</p>
+      </div>
+    </aside>
+    <div class="explorer">
+      <div class="columns"><span>Shortcut</span><span>Name</span><span>Action</span></div>
+      <main></main>
+    </div>
+  </div>
+  <footer><span id="feedback" role="status">Ready</span><button class="accent" id="save">Save changes</button><button id="cancel">Close</button></footer>
+</section>
+<section id="popup" role="menu" aria-label="Clippit" hidden></section>
+<section id="terminal" hidden></section>
+<script src="../node_modules/@xterm/xterm/lib/xterm.js"></script>
+<script src="../node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+<script src="stationery.js"></script>
+<script src="commands.js"></script>

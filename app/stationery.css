@@ -1,0 +1,44 @@
+@font-face {font-family:"Caveat"; src:url("assets/stationery/caveat-latin-400-normal.woff2") format("woff2")}
+@font-face {font-family:"Patrick Hand"; src:url("assets/stationery/patrick-hand-latin-400-normal.woff2") format("woff2")}
+@font-face {font-family:"Kalam"; src:url("assets/stationery/kalam-latin-400-normal.woff2") format("woff2")}
+@font-face {font-family:"Marck Script"; src:url("assets/stationery/marck-script-latin-400-normal.woff2") format("woff2")}
+@font-face {font-family:"Permanent Marker"; src:url("assets/stationery/permanent-marker-latin-400-normal.woff2") format("woff2")}
+@font-face {font-family:"Kaushan Script"; src:url("assets/stationery/kaushan-script-latin-400-normal.woff2") format("woff2")}
+body.noteWindow {background:transparent;overflow:hidden}
+#note {height:100vh;padding:3.4vmin}
+.sheet {height:100%;position:relative;display:flex;flex-direction:column;padding:3.5% 7% 5%;color:#302917}
+.texture {position:absolute;inset:0;background:url("assets/stationery/lemon.png") center/100% 100% no-repeat;pointer-events:none}
+.texture.tinted {background-blend-mode:luminosity; mask:url("assets/stationery/lemon.png") center/100% 100% no-repeat}
+.sheet header,.sheet footer {position:relative;opacity:0;transition:opacity .15s;gap:4px;flex-shrink:0}
+.sheet header {-webkit-app-region:drag;height:28px}
+.sheet header span {flex:1}
+.sheet footer {height:24px}
+.sheet:hover header,.sheet:hover footer,.sheet:focus-within header,.sheet:focus-within footer,.sheet footer:has(#status:not(:empty)) {opacity:1}
+.sheet button {padding:4px 7px;font:600 12px system-ui;cursor:pointer;background:#fff6;border:none;border-radius:6px;-webkit-app-region:no-drag}
+.sheet button:hover,.sheet button[aria-pressed=true] {background:#fffc}
+#close {font-size:19px;line-height:16px}
+#status {background:white;color:#942818}
+.writing {position:relative;flex:1;min-height:0;transform:rotate(-.7deg);mix-blend-mode:multiply}
+#hand,#paper {position:absolute;inset:0;width:100%;height:100%;padding:5px 3px;border:0;background:none;outline:none;
+  font:400 var(--size)/1.19 var(--writing);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:none;resize:none}
+#hand {pointer-events:none;overflow:hidden}
+#hand span {position:relative}
+#paper {opacity:0;caret-color:var(--ink)}
+#paper:focus,#paper:placeholder-shown {opacity:1}
+.writing:has(:focus) #hand {visibility:hidden}
+.sheet[data-pen=Pencil] #hand {opacity:.85}
+.sheet[data-pen=Ballpoint] #hand {text-shadow:.012em .01em .018em #1b22552b}
+.sheet[data-pen=Fountain] #hand {text-shadow:0 .015em .023em #11305928}
+#style:not([hidden]) {display:grid;grid-template-columns:1fr 310px;padding:12px;gap:12px}
+#preview {display:grid;place-items:center;border:2px inset white;background:linear-gradient(145deg,#7397db,#405ea9)}
+#preview .sheet {width:min(90%,350px);height:auto;aspect-ratio:1;pointer-events:none;filter:drop-shadow(1px 5px 4px #47392833)}
+#tools {border:1px solid #aca899;box-shadow:1px 1px white;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:14px}
+#heading {font-size:14px;color:#003c94}
+#swatches,#tools>label,#tools .line,#tools .line label {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.classic #tools #swatches button {width:35px;height:29px;border:2px inset white;border-radius:0;box-shadow:none}
+#swatches button[aria-pressed=true] {outline:2px solid #003c94;outline-offset:2px}
+#tools input[type=color] {width:50px;height:29px;padding:1px 3px;cursor:pointer}
+#tools input[type=range],#tools select,#font {width:183px;accent-color:#186ac1}
+#tools input[type=range] {padding:0}
+#problem {color:#9e291c;font-size:12px}
+#apply {margin-top:auto;align-self:end}

@@ -1,0 +1,37 @@
+/* Luna NormalBlue sizing margins and state strips, following the 1177es XP shell.
+   Only enabled in checkouts with the local bitmap set. */
+body.luna {
+  --left:url(assets/luna/frame-left.png);
+  --right:url(assets/luna/frame-right.png);
+  --bottom:url(assets/luna/frame-bottom.png);
+  --caption:url(assets/luna/caption.png);
+  background:none;box-shadow:none;padding:0 4px 4px
+}
+body.luna.inactive {
+  --left:url(assets/luna/frame-left-inactive.png);
+  --right:url(assets/luna/frame-right-inactive.png);
+  --bottom:url(assets/luna/frame-bottom-inactive.png);
+  --caption:url(assets/luna/caption-inactive.png)
+}
+body.luna.maximized {--caption:url(assets/luna/caption-max.png)}
+body.luna.maximized.inactive {--caption:url(assets/luna/caption-max-inactive.png)}
+.luna:before,.luna:after,.luna #caption:before {content:'';position:absolute;pointer-events:none}
+.luna:before {inset:29px 0 4px;background:var(--left) left top/4px 100% no-repeat,var(--right) right top/4px 100% no-repeat}
+.luna:after {inset:auto 0 0;height:4px;border:solid transparent;border-width:0 5px;border-image:var(--bottom) 0 5 fill stretch}
+.luna #caption:not([hidden]) {height:29px;margin:0 -4px;padding:0 5px 0 6px;gap:2px;background:none;position:relative;isolation:isolate}
+.luna #caption:before {inset:0;z-index:-1;border:solid transparent;border-width:9px 35px 17px 28px;border-image:var(--caption) 9 35 17 28 fill stretch}
+.luna #windowTitle {font-size:13px;letter-spacing:.1px;text-shadow:1px 1px #0a1883}
+.luna #brand {width:16px;height:16px}
+.luna #caption button,.luna #caption #dismiss {width:21px;height:21px;border:0;border-radius:0;box-shadow:none;
+  background:var(--button) 0 var(--y,0px)/21px 168px no-repeat;font-size:0;filter:none;cursor:default}
+.luna #minimize {--button:url(assets/luna/btn-min.png)}
+.luna #maximize {--button:url(assets/luna/btn-max.png)}
+.luna.maximized #maximize {--button:url(assets/luna/btn-restore.png)}
+.luna #dismiss {--button:url(assets/luna/btn-close.png)}
+.luna #caption button:before {display:none}
+.luna #caption button:hover {--y:-21px}
+.luna #caption button:active {--y:-42px}
+.luna.inactive #caption button {--y:-84px}
+.luna.inactive #caption button:hover {--y:-105px}
+.luna.inactive #caption button:active {--y:-126px}
+.luna :is(#settings,#style):not([hidden]) {height:calc(100vh - 33px);border:0}

@@ -3,3 +3,9 @@ node_modules/
 app/assets/clippy/
 app/renderer/agent-data.js
 dist/
+launchers/windows/bin/
+launchers/windows/obj/
+test/powertoys/bin/
+test/powertoys/obj/
+# Optional local XP theme bitmaps
+app/assets/luna/
