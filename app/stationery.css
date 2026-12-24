@@ -7,6 +7,37 @@
 body.noteWindow {background:transparent;overflow:hidden}
 #note {height:100vh;padding:3.4vmin}
 .sheet {height:100%;position:relative;display:flex;flex-direction:column;padding:3.5% 7% 5%;color:#302917}
+.tape {position:absolute;z-index:6;width:86px;height:26px;pointer-events:none;
+  background:
+    repeating-linear-gradient(90deg,rgba(255,255,255,.18) 0 1px,transparent 1px 3px),
+    linear-gradient(180deg,rgba(255,246,214,.78),rgba(226,206,150,.58) 48%,rgba(214,190,128,.62));
+  box-shadow:0 1px 1px rgba(70,50,16,.22), inset 0 0 0 1px rgba(255,255,255,.18);
+  clip-path:polygon(1% 18%,7% 0,18% 10%,31% 2%,48% 12%,63% 0,79% 9%,93% 1%,100% 16%,97% 78%,100% 94%,86% 100%,71% 90%,54% 100%,38% 88%,22% 98%,8% 86%,0 96%,3% 42%);
+  opacity:.92}
+.tape-a {top:2px;left:18px;transform:rotate(-19deg)}
+.tape-b {top:6px;right:14px;transform:rotate(16deg);width:74px}
+.sheet.polaroid {padding:22px 14px 12px;color:#3a3428;
+  filter:drop-shadow(2px 10px 10px rgba(40,28,12,.28))}
+.sheet.polaroid .texture {background:
+    linear-gradient(180deg,#fffdf8,#f4efe4 58%,#e9e1d2);
+  box-shadow:inset 0 0 0 1px #d5ccbb, inset 0 1px 0 #fff, 0 1px 0 #c8bfae;
+  border-radius:1px}
+.sheet.polaroid .photo {position:relative;flex:1 1 auto;min-height:0;aspect-ratio:1;margin:2px 2px 0;background:#161513;
+  box-shadow:inset 0 0 0 1px #2c2924, inset 0 0 22px rgba(0,0,0,.32);overflow:hidden}
+.sheet.polaroid .photo img {display:block;width:100%;height:100%;object-fit:cover;
+  filter:contrast(1.06) saturate(1.08) sepia(.1) brightness(1.02)}
+body.polaroidWindow #note {padding:16px 12px 14px}
+.sheet.polaroid .writing {flex:0 0 86px;margin:10px 12px 4px;transform:rotate(-.4deg);mix-blend-mode:normal}
+.sheet.polaroid #paper:placeholder-shown {opacity:0}
+.sheet.polaroid .writing:has(:focus) #paper {opacity:1}
+.sheet.polaroid #paper::placeholder {color:transparent}
+.sheet.polaroid[data-layout=photo] .writing {position:absolute;left:28px;right:28px;top:58px;bottom:108px;margin:0;z-index:3;
+  mix-blend-mode:normal;transform:rotate(-1.4deg)}
+.sheet.polaroid[data-layout=photo] #hand,.sheet.polaroid[data-layout=photo] #paper {text-shadow:0 1px 2px #000a,0 0 8px #0008}
+.sheet.polaroid[data-layout=pair] .writing {display:none}
+.sheet.polaroid header {position:absolute;left:18px;right:18px;top:16px;z-index:4}
+.sheet.polaroid footer {position:absolute;left:18px;right:18px;bottom:10px;z-index:4}
+.sheet.polaroid .writing[hidden] {display:none}
 .texture {position:absolute;inset:0;background:url("assets/stationery/lemon.png") center/100% 100% no-repeat;pointer-events:none}
 .texture.tinted {background-blend-mode:luminosity; mask:url("assets/stationery/lemon.png") center/100% 100% no-repeat}
 .sheet header,.sheet footer {position:relative;opacity:0;transition:opacity .15s;gap:4px;flex-shrink:0}

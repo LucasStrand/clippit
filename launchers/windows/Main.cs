@@ -56,7 +56,7 @@ public class Main : IPlugin, IPluginI18n
                 SubTitle = "Clippit · " + a.name,
                 IcoPath = Path.Combine(dir, "icon.png"),
                 Score = 10000,
-                Action = _ => (a.type != "note" || text.Length > 0) && Launch(raw)
+                Action = _ => Launch(raw)
             }];
         }
         return [];
