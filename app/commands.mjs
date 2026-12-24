@@ -209,12 +209,14 @@ export function desktop(dir, startAssistant) {
       if (op === 'stationery') return stationery(id,w,text);
       if (op === 'edit' && typeof value === 'string') {
         if (readFileSync(file, 'utf8') !== text) throw Error('File changed in another editor. Reopen it before editing.');
+        const previous = text;
         writeFileSync(file, value);
         text = value;
-        const mate = store.load().styles?.[id]?.mate;
-        if (mate && existsSync(store.file(mate)) && readFileSync(store.file(mate),'utf8') !== value) {
-          writeFileSync(store.file(mate), value);
-        }
+        // Only the photo stores the link. Look it up in reverse for sticky edits.
+        const {styles} = store.load();
+        const peer = styles[id]?.mate ?? Object.keys(styles).find(key => styles[key].mate === id);
+        if (peer && existsSync(store.file(peer)) && readFileSync(store.file(peer),'utf8') === previous)
+          writeFileSync(store.file(peer), value);
       }
       if (op === 'layout') {
         const data = store.load(), style = cleanStyle(data.styles[id] || {});
@@ -231,8 +233,13 @@ export function desktop(dir, startAssistant) {
             sticky(style.mate, mateBounds);
           }
         } else if (style.mate) {
-          try { unlinkSync(store.file(style.mate)); } catch {}
-          try { unlinkSync(store.image(style.mate)); } catch {}
+          // Keep a divergent sticky as an independent note. The file watcher
+          // may not have delivered the last edit to this window yet.
+          const mateFile = store.file(style.mate);
+          text = readFileSync(file, 'utf8');
+          w.webContents.send('update', text);
+          if (existsSync(mateFile) && readFileSync(mateFile, 'utf8') === text)
+            unlinkSync(mateFile);
           delete style.mate;
         }
         const latest = store.load();
